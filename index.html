@@ -103,6 +103,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   #documentFooter .footer-meta{text-align:right}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+.manual-check-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}.manual-check-button{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid #65d8a2;border-radius:9px;background:#096b56;color:#fff;font-weight:700;text-decoration:none;line-height:1.4}.manual-check-button:hover{background:#087a61}.manual-check-button:focus-visible{outline:2px solid currentColor;outline-offset:3px}.manual-check-help{font-size:11px;flex:1;min-width:140px}@media print{.manual-check-actions{display:none}}
 </style>
 </head>
 <body>
@@ -118,6 +119,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <strong>Aktuálnost mzdových parametrů nebyla ověřena</strong>
     <p>Nelze potvrdit, zda kalkulačka používá nejnovější platná pravidla.</p>
     <div class="next-check" id="statusCheckedAt">Datum poslední technické kontroly se načte ze stavového souboru.</div>
+    <div class="manual-check-actions"><a class="manual-check-button" href="https://github.com/davhab-dev/reverzni-mzdova-kalkulacka/actions/workflows/check-sources.yml" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">↻</span> Ověřit aktuálnost legislativy</a><span class="manual-check-help">Pouze ručně: v GitHubu zvolte Run workflow (spustit kontrolu). Po dokončení obnovte stránku.</span></div>
   </div>
 </div>
 <section class="card">
@@ -225,19 +227,19 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
    const response=await fetch('./status.json?ts='+Date.now(),{cache:'no-store'});if(!response.ok)throw new Error('status unavailable');
    const status=await response.json();
    const labels={
-    verified:['✓','Mzdové parametry jsou aktuální','Při poslední kontrole nebyla zjištěna změna sledovaného obsahu oficiálních zdrojů. To samo o sobě není nezávislým potvrzením správnosti výpočtu.'],
+    verified:['✓','Mzdové parametry byly při poslední kontrole ověřeny','Při poslední kontrole byly sledované parametry ověřeny. Od té doby mohlo dojít ke změně legislativy.'],
     new:['!','Byly zjištěny možné změny mzdových parametrů','Na oficiálním zdroji se změnil obsah. Je potřeba ověřit, zda to ovlivňuje sazby, daně nebo slevy.'],
     unknown:['ⓘ','Kontrolu finančních parametrů se nepodařilo dokončit','Oficiální zdroje nebyly úspěšně načteny. Aktuálnost výpočtu proto nelze potvrdit.'],
-    review:['!','Některé finanční parametry vyžadují kontrolu','Automatická kontrola nedokázala potvrdit všechny hodnoty v oficiálních zdrojích. Kalkulačka je automaticky nemění.']
+    review:['!','Některé finanční parametry vyžadují kontrolu','Kontrola nedokázala potvrdit všechny hodnoty v oficiálních zdrojích. Kalkulačka je automaticky nemění.']
    };
    const checkedAt=status.checked_at ? new Date(status.checked_at) : null;
    const validDate=checkedAt && !Number.isNaN(checkedAt.getTime());
    const now=Date.now();
-   const stale=!validDate || checkedAt.getTime()>now+5*60*1000 || (now-checkedAt.getTime()>7*24*60*60*1000) || Number(status.parameter_year)!==new Date().getFullYear();
+   const stale=!validDate || checkedAt.getTime()>now+5*60*1000 || Number(status.parameter_year)!==new Date().getFullYear();
    const statusConsistent=status.status!=='verified' || (status.review_required!==true && (!Array.isArray(status.failed_parameters)||status.failed_parameters.length===0) && (!Array.isArray(status.errors)||status.errors.length===0));
    const baseState=statusConsistent && labels[status.status] ? status.status : 'review';
    const s=stale ? 'stale' : baseState,v=stale
-    ? ['!','Kontrola oficiálních zdrojů je zastaralá','Poslední kontrola je starší než 7 dní, datum chybí nebo neodpovídá aktuálnímu roku. Stav parametrů proto nelze považovat za aktuální.']
+    ? ['!','Kontrola oficiálních zdrojů je zastaralá','Datum kontroly chybí, je neplatné nebo rok parametrů neodpovídá aktuálnímu roku. Stav parametrů proto nelze považovat za aktuální.']
     : labels[baseState];
    box.dataset.state=s;box.querySelector('.status-icon').textContent=v[0];box.querySelector('strong').textContent=v[1];box.querySelector('p').textContent=v[2];
    const checked=$('statusCheckedAt');
